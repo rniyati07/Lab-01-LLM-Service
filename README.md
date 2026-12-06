@@ -12,7 +12,7 @@
 **C3 iTech Technology · AI Engineering Internship · Milestone M1**  
 Developed by **Niyati R.**
 
-[Architecture](#3-system-architecture) · [Quick start](#7-local-setup-and-installation) · [API reference](#8-api-endpoints) · [Benchmarks](#10-model-latency-comparison) · [Docker](#12-docker-execution) · [Evidence](#14-implementation-evidence)
+[Architecture](#3-system-architecture) · [Quick start](#7-local-setup-and-installation) · [API reference](#8-api-endpoints) · [Benchmarks](#10-model-latency-comparison) · [Docker](#12-docker-execution) · [Deployment](#13-deployment) · [Evidence](#14-implementation-evidence)
 
 ---
 
@@ -21,13 +21,14 @@ Developed by **Niyati R.**
 | **3** | **4** | **27/27 (100%)** | **456.13 ms** (Groq) |
 
 > [!NOTE]
-> The service is deployed on Render. [Live API](https://lab-01-llm-service.onrender.com) · [Swagger UI](https://lab-01-llm-service.onrender.com/docs) · [Health check](https://lab-01-llm-service.onrender.com/health)
+> [Live chat on Vercel](https://lab-01-llm-service.vercel.app) · [Render API base URL](https://lab-01-llm-service.onrender.com) · [Swagger UI](https://lab-01-llm-service.onrender.com/docs) · [Health check](https://lab-01-llm-service.onrender.com/health)
 
 ## 1. Project Overview
 
 A lightweight multi-provider LLM backend developed using FastAPI.
 The service provides real-time response streaming, structured data
 extraction, automatic provider fallback and response caching.
+The Vercel frontend provides browser-based access to streaming chat.
 
 The objective is to build a reliable and efficient LLM service using
 free-tier API providers, reducing unnecessary API consumption while
@@ -41,6 +42,7 @@ maintaining service availability during provider failures.
 | **Structured extraction** | Schema-constrained JSON containing `name`, `amount` and `date`, independently validated with Pydantic. |
 | **Automatic fallback** | Fixed priority: Gemini → Groq → NVIDIA, on eligible failures. |
 | **Response caching** | Exact-match, bounded TTL cache for successfully completed chat responses; repeated requests bypass the providers. |
+| Browser chat | Streams plain-text replies and shows provider, model, cache status, time to first token and service-reported latency. Each message is independent, and the transcript stays in page memory. |
 | Reliability safeguards | Provider deadlines, concurrency limits, application-wide rate limiting and controlled errors. |
 | Containerization | Slim Python image, pinned dependencies, non-root runtime and a single Uvicorn worker. |
 | Interactive API documentation | FastAPI-generated Swagger UI and ReDoc. |
@@ -49,7 +51,9 @@ maintaining service availability during provider failures.
 
 ```mermaid
 flowchart TD
-    C[Client] --> A[FastAPI]
+    V[Vercel] -->|Serves frontend| B[Browser chat]
+    B -->|POST /chat over HTTPS| A[FastAPI on Render]
+    C[API client] --> A
     A -->|/health| H[Health status]
     A -->|/chat| K{Cache hit?}
     A -->|/extract| R[Fallback router]
@@ -58,6 +62,7 @@ flowchart TD
     R --> P["Gemini → Groq → NVIDIA"]
     P -->|Chat| S
     P -->|Extraction| J[Validated JSON]
+    S -->|SSE over HTTPS| B
 ```
 
 Repeated chat requests are served from the TTL cache without an API call.
@@ -73,15 +78,16 @@ priority order. Only successfully completed chat answers are cached.
 |---|---|
 | Programming language | Python 3.11 |
 | Backend framework | FastAPI |
+| Frontend | Vite, vanilla JavaScript, CSS |
 | ASGI server | Uvicorn |
 | LLM integration | OpenAI-compatible asynchronous SDK |
 | Data validation | Pydantic |
 | Streaming protocol | Server-Sent Events (SSE) |
 | Response cache | cachetools TTLCache |
 | Configuration | python-dotenv |
-| Testing | pytest, pytest-asyncio |
+| Testing | pytest, pytest-asyncio, Node.js test runner |
 | Containerization | Docker |
-| Deployment platform | Render |
+| Deployment | Render (API), Vercel (frontend) |
 | Version control | Git and GitHub |
 
 ## 5. Supported LLM Providers
@@ -110,7 +116,19 @@ Lab-01-LLM-Service/
 ├── scripts/
 │   ├── smoke_test.py
 │   └── benchmark.py
+├── frontend/
+│   ├── src/
+│   │   ├── chat.js
+│   │   ├── main.js
+│   │   └── styles.css
+│   ├── test/
+│   │   └── chat.test.js
+│   ├── .env.example
+│   ├── index.html
+│   ├── package.json
+│   └── package-lock.json
 ├── tests/
+│   ├── test_cors.py
 │   └── test_service.py
 ├── results/
 │   ├── benchmark_results.csv
@@ -197,6 +215,22 @@ python -m uvicorn main:app --host 127.0.0.1 --port 8000
 - Base URL: http://127.0.0.1:8000
 - Swagger UI: http://127.0.0.1:8000/docs
 - ReDoc: http://127.0.0.1:8000/redoc
+
+### Start the chat frontend
+
+Use Node.js 20.19+ on the 20.x line or Node.js 22.12+. Set
+`CORS_ALLOWED_ORIGINS=http://127.0.0.1:5173` in the root `.env` and
+start or restart FastAPI. Then run these commands from the repository root:
+
+```powershell
+Set-Location frontend
+Copy-Item .env.example .env.local
+npm.cmd ci
+npm.cmd run dev
+```
+
+Open [local chat](http://127.0.0.1:5173). The sample sets
+`VITE_API_BASE_URL` to `http://127.0.0.1:8000`.
 
 ## 8. API Endpoints
 
@@ -389,10 +423,13 @@ the previous result files.
 ### Automated testing
 
 ```powershell
-python -m pytest tests/test_service.py -v
+python -m pytest tests -v
+npm.cmd --prefix frontend test
 ```
 
-The automated suite contains 16 tests covering:
+**Results:** All 22 backend tests and all 9 frontend tests passed.
+
+The backend suite covers:
 
 - Health endpoint and request validation
 - Streaming response and cache retrieval
@@ -404,9 +441,11 @@ The automated suite contains 16 tests covering:
 - Structured extraction fallback
 - Concurrency and request-rate limits
 - Streaming cancellation and resource cleanup
+- Allowed and disallowed CORS origins
 
 Provider responses are mocked during automated testing to avoid
-unnecessary external API consumption.
+unnecessary external API consumption. Frontend tests cover fragmented SSE,
+Unicode, cache metadata, input validation and error handling.
 
 ### Live provider connectivity testing
 
@@ -475,6 +514,8 @@ process-local caching and request-limit state.
 
 ## 13. Deployment
 
+### Render API
+
 **Platform:** Render\
 **Runtime:** Docker (`python:3.11-slim`)\
 **Instance type:** Free\
@@ -487,6 +528,18 @@ process-local caching and request-limit state.
 Render builds the repository's `Dockerfile` and uses its default command
 to start Uvicorn on `0.0.0.0:8000` with one worker. Render environment
 variables supply API credentials and configuration at runtime.
+
+### Vercel frontend
+
+The chat is deployed on Vercel Hobby with `frontend/` as the root
+directory, `npm run build` as the build command and `dist/` as the output
+directory. Vercel builds with `VITE_API_BASE_URL=https://lab-01-llm-service.onrender.com`.
+This value is public. Keep provider credentials in Render.
+
+On Render, set `CORS_ALLOWED_ORIGINS=https://lab-01-llm-service.vercel.app`
+as the sole production origin, without a trailing slash. FastAPI defaults
+to an empty allowlist and permits `GET`, `POST` and `Content-Type` for
+configured origins. Credentialed requests are disabled.
 
 ### Live Deployment Validation
 
