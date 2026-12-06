@@ -1,6 +1,7 @@
 """Centralized configuration for the LLM service."""
 
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -83,3 +84,15 @@ CACHE_TTL_SECONDS = positive_int("CACHE_TTL_SECONDS", 1800)
 
 # Logging configuration
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
+
+# Browser origins are opt-in and matched exactly by CORSMiddleware.
+CORS_ALLOWED_ORIGINS = tuple(
+    origin.strip()
+    for origin in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+)
+if any(
+    not re.fullmatch(r"https?://(?:[a-zA-Z0-9.-]+|\[[0-9a-fA-F:]+\])(?::[0-9]+)?", origin)
+    for origin in CORS_ALLOWED_ORIGINS
+):
+    raise ValueError("CORS_ALLOWED_ORIGINS must contain exact origins without paths or wildcards.")

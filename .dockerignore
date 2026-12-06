@@ -29,6 +29,7 @@ htmlcov/
 tests/
 scripts/
 requirements-dev.txt
+frontend/
 
 # Documentation and benchmark evidence
 docs/

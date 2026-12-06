@@ -8,9 +8,10 @@ import time
 
 from anyio import CancelScope
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
-from app.config import LOG_LEVEL
+from app.config import CORS_ALLOWED_ORIGINS, LOG_LEVEL
 from app.cache import CachedResponse, response_cache
 from app.limits import request_guard
 from app.router import (
@@ -69,6 +70,14 @@ app = FastAPI(
             "description": "Validated structured data extraction.",
         },
     ],
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
 
 

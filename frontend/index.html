@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#171622">
+    <link rel="icon" href="data:,">
+    <title>LLM Service — Milestone M1</title>
+    <link rel="stylesheet" href="/src/styles.css">
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <main class="workspace">
+      <header class="page-header">
+        <div class="signal brand-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <h1>LLM Service <span>— Milestone M1</span></h1>
+      </header>
+
+      <div class="layout">
+        <section class="chat" aria-labelledby="chat-title">
+          <header class="chat-header">
+            <h2 id="chat-title">Chat</h2>
+            <span class="state" id="state" data-state="ready">Ready</span>
+          </header>
+
+          <div class="transcript" id="transcript" tabindex="0" role="region" aria-label="Chat transcript">
+            <div class="empty" id="empty">
+              <div class="signal empty-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+              <h3>Ask a question</h3>
+              <p>Each message is sent on its own. Include any context the model needs.</p>
+            </div>
+          </div>
+
+          <form class="composer" id="composer" novalidate>
+            <label for="message">Your message</label>
+            <div class="input-frame">
+              <textarea id="message" rows="3" placeholder="What is the capital of India?" aria-describedby="composer-hint composer-error"></textarea>
+              <div class="input-actions">
+                <span class="count" id="count">0 / 3,000</span>
+                <button type="submit" id="send" disabled>Send <span aria-hidden="true">↑</span></button>
+              </div>
+            </div>
+            <p class="form-note" id="composer-hint">Enter to send. Shift + Enter for a new line.</p>
+            <p class="form-error" id="composer-error" role="alert" hidden></p>
+          </form>
+        </section>
+
+        <aside class="details" aria-labelledby="details-title">
+          <header class="details-header">
+            <h2 id="details-title">Response details</h2>
+            <p>Latest request</p>
+          </header>
+          <dl class="request-meta">
+            <div><dt>Provider</dt><dd id="provider">—</dd></div>
+            <div><dt>Model</dt><dd id="model">—</dd></div>
+            <div><dt>Cache hit</dt><dd id="cache">—</dd></div>
+          </dl>
+          <dl class="timings">
+            <div><dt>Time to first token</dt><dd id="ttft">—</dd></div>
+            <div><dt>Service latency</dt><dd id="latency">—</dd></div>
+          </dl>
+          <p class="details-note">Timings come from the API.</p>
+        </aside>
+      </div>
+      <div class="visually-hidden" id="announcement" role="status"></div>
+    </main>
+  </body>
+</html>
