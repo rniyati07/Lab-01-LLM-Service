@@ -1,0 +1,28 @@
+# Secrets
+.env
+.env.*
+
+# Virtual environment
+.venv/
+
+# Version control
+.git/
+.gitignore
+
+# Python-generated files
+__pycache__/
+*.py[cod]
+
+# Development and testing
+.pytest_cache/
+.vscode/
+tests/
+requirements-dev.txt
+
+# Documentation and benchmark artifacts
+docs/
+results/
+scripts/
+
+# Logs
+*.log
