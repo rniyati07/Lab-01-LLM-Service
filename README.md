@@ -21,7 +21,7 @@ Developed by **Niyati R.**
 | **3** | **4** | **27/27 (100%)** | **456.13 ms** (Groq) |
 
 > [!NOTE]
-> Local implementation and benchmarking are complete. Public Render deployment is pending; the live URL will be added after verification.
+> The service is deployed on Render. [Live API](https://lab-01-llm-service.onrender.com) · [Swagger UI](https://lab-01-llm-service.onrender.com/docs) · [Health check](https://lab-01-llm-service.onrender.com/health)
 
 ## 1. Project Overview
 
@@ -475,42 +475,48 @@ process-local caching and request-limit state.
 
 ## 13. Deployment
 
-**Platform:** Render  
-**Runtime:** Python  
-**Instance type:** Free  
-**Deployment status:** Pending
-
-**Build command:**
-
-```bash
-pip install -r requirements.txt
-```
-
-**Start command:**
-
-```bash
-uvicorn main:app --host 0.0.0.0 --port $PORT
-```
-
+**Platform:** Render\
+**Runtime:** Docker (`python:3.11-slim`)\
+**Instance type:** Free\
+**Deployment status:** Successfully deployed\
+**Branch:** `main`\
+**Auto-deploy:** On Commit\
+**Port:** `8000`\
 **Health check path:** `/health`
 
-API credentials and configuration variables are supplied through
-Render environment variables.
+Render builds the repository's `Dockerfile` and uses its default command
+to start Uvicorn on `0.0.0.0:8000` with one worker. Render environment
+variables supply API credentials and configuration at runtime.
 
-The public deployment URL will be added after deployment and
-successful endpoint validation.
+### Live Deployment Validation
+
+| Test | Result |
+|---|---|
+| Health check | Passed (`healthy`) |
+| Streaming chat | Passed (Groq, 11 chunks, 557.08 ms TTFT) |
+| Repeated chat request | `cache_hit: true` (570.23 ms uncached, 1.84 ms cached) |
+| Structured extraction | Passed (correct `name`, `amount` and `date`, 919.14 ms) |
+
+The live timings are service-reported. Client-observed latency includes
+network transit and client handling. The [provider benchmark](#10-model-latency-comparison)
+used separate, direct client-to-provider requests. This single pair of
+identical chat requests showed a 99.68% reduction in service-reported
+latency (309.9× speedup).
 
 ## 14. Implementation Evidence
 
 | Evidence | Screenshot |
 |---|---|
-| Provider connectivity | [View 1](docs/evidence/01_provider_connectivity.png) · [View 2](docs/evidence/01_provider_connectivity-2.png) |
+| Provider connectivity | [View 1](docs/evidence/01_provider_connectivity-1.png) · [View 2](docs/evidence/01_provider_connectivity-2.png) |
 | Streaming and response caching | [View](docs/evidence/02_streaming_and_cache.png) |
 | Structured extraction | [View](docs/evidence/03_structured_extraction.png) |
 | Automatic provider fallback | [View](docs/evidence/04_provider_fallback.png) |
 | Automated testing | [View](docs/evidence/05_automated_tests.png) |
 | Latency benchmarking | [View](docs/evidence/06_latency_benchmark.png) |
 | Docker validation | [View](docs/evidence/07_docker_validation.png) |
+| Render deployment | [View](docs/evidence/08_render_deployment.png) |
+| Live API validation | [View 1](docs/evidence/09_live_api_validation-1.png) · [View 2](docs/evidence/09_live_api_validation-2.png) |
+| Live Swagger UI | [View](docs/evidence/10_live_swagger.png) |
 
 <details>
 <summary>Preview: latency benchmark</summary>
