@@ -1,0 +1,4 @@
+provider,model,attempts,successful,failed,avg_ttft_ms,avg_latency_ms,success_rate_pct
+gemini,gemini-3.5-flash-lite,9,9,0,858.47,989.17,100.0
+groq,openai/gpt-oss-20b,9,9,0,412.53,456.13,100.0
+nvidia,nvidia/nemotron-3.5-super-vl-120b-a12b,9,9,0,579.74,1262.34,100.0
