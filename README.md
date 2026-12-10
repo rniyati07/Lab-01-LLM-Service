@@ -459,6 +459,22 @@ all three configured providers.
 Fallback evidence uses simulated primary-provider failures with
 real API responses from the selected fallback providers.
 
+### Break the Bot self-testing
+
+Niyati R. exercised 29 cases as both tester and service owner across classic traps, language and tokens,
+structured extraction, engineering checks, and security. The baseline recorded
+18 passes, seven failures, four partial outcomes, and zero blocked cases.
+The provisional score was 9/58. Reciprocal peer testing was not performed.
+
+The selected fix is Test 3.1. For `Rahul paid 500 rupees on 30 February 2026.`,
+the deployed baseline returned `{"name":"Rahul","amount":500.0,"date":"30 February 2026"}`.
+The local retest returned `{"name":"Rahul","amount":500.0,"date":null}`.
+The extraction schema now checks explicit calendar dates and preserves valid
+dates, relative date text, and ambiguous numeric dates.
+
+The final automated run passed 38 backend and nine frontend tests.
+See the [individual score sheet](docs/break-the-bot/own_score_sheet.md) and [consolidated report](docs/break-the-bot/self_test_results.md) for results and validation limits.
+
 ---
 
 ## 12. Docker Execution

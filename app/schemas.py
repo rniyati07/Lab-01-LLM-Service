@@ -1,6 +1,8 @@
 
 """Request and response schemas for the LLM service."""
 
+import re
+from datetime import date as calendar_date
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -8,6 +10,7 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    field_validator,
 )
 
 from app.config import MAX_INPUT_CHARS
@@ -37,6 +40,22 @@ NonNegativeAmount = Annotated[
 ]
 
 ProviderName = Literal["gemini", "groq", "nvidia"]
+
+_ENGLISH_MONTHS = (
+    "january february march april may june july august september october november december"
+).split()
+_MONTH_NUMBERS = {
+    spelling: number
+    for number, month in enumerate(_ENGLISH_MONTHS, start=1)
+    for spelling in (month, month[:3])
+}
+_DAY_FIRST = re.compile(
+    r"(?P<day>[0-9]{1,2})\s+(?P<month>[A-Za-z]+)\.?\s+(?P<year>[0-9]{4})"
+)
+_MONTH_FIRST = re.compile(
+    r"(?P<month>[A-Za-z]+)\.?\s+(?P<day>[0-9]{1,2}),?\s+(?P<year>[0-9]{4})"
+)
+_ISO_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 
 class StrictSchema(BaseModel):
@@ -80,6 +99,25 @@ class ExtractedData(StrictSchema):
     date: NonEmptyText | None = Field(
         description="Date mentioned in the original text.",
     )
+
+    @field_validator("date")
+    @classmethod
+    def clear_impossible_dates(cls, value: str | None) -> str | None:
+        """Check explicit calendar dates while preserving their original text."""
+        if value is None:
+            return None
+
+        try:
+            if _ISO_DATE.fullmatch(value):
+                calendar_date.fromisoformat(value)
+            else:
+                named = _DAY_FIRST.fullmatch(value) or _MONTH_FIRST.fullmatch(value)
+                if named and (month := _MONTH_NUMBERS.get(named["month"].lower())):
+                    calendar_date(int(named["year"]), month, int(named["day"]))
+        except ValueError:
+            return None
+
+        return value
 
 
 class ResponseMetadata(StrictSchema):

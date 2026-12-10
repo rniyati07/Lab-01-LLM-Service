@@ -287,6 +287,47 @@ def test_all_chat_providers_fail(client, monkeypatch):
 # Interrupted Streams and Refusals
 # ============================================================
 
+@pytest.mark.parametrize("partial_text", [None, "Partial essay"])
+def test_chat_length_limit(client, monkeypatch, partial_text):
+    calls = []
+
+    @asynccontextmanager
+    async def provider_stream(provider, **kwargs):
+        calls.append(provider.name)
+
+        async def chunks():
+            if provider.name == "gemini":
+                yield make_chunk(text=partial_text, finish="length")
+            else:
+                yield make_chunk("Complete fallback essay", finish="stop")
+
+        yield chunks()
+
+    monkeypatch.setattr(router, "stream_completion", provider_stream)
+
+    response = client.post(
+        "/chat", json={"message": "Write a 2,000-word essay on Chennai traffic."}
+    )
+
+    assert response.status_code == 200
+    events = parse_events(response)
+    text_chunks = [data["text"] for event, data in events if event == "token"]
+    if partial_text is None:
+        assert calls == ["gemini", "groq"]
+        assert events[0][1]["provider"] == "groq"
+        assert text_chunks == ["Complete fallback essay"]
+        assert events[-1][0] == "done"
+        assert response_cache.size() == 1
+    else:
+        assert calls == ["gemini"]
+        assert text_chunks == [partial_text]
+        assert events[-1][0] == "error"
+        assert events[-1][1]["code"] == "stream_interrupted"
+        assert all(event != "done" for event, _ in events)
+        assert response_cache.size() == 0
+    assert main.request_guard.active == 0
+
+
 def test_midstream_failure(client, monkeypatch):
     calls = []
 
@@ -399,6 +440,41 @@ def test_first_token_timeout(client, monkeypatch):
 # ============================================================
 # Structured Extraction
 # ============================================================
+
+@pytest.mark.parametrize(
+    ("provider_date", "expected_date"),
+    [
+        ("30 February 2026", None),
+        ("29 February 2026", None),
+        ("31 April 2026", None),
+        ("29 February 2024", "29 February 2024"),
+        ("28 February 2026", "28 February 2026"),
+        ("Yesterday", "Yesterday"),
+        ("Last week", "Last week"),
+        ("07/08/26", "07/08/26"),
+        ("Diwali", "Diwali"),
+        (None, None),
+        ("February 30, 2026", None),
+        ("29 Feb. 2024", "29 Feb. 2024"),
+        ("2026-02-30", None),
+        ("2024-02-29", "2024-02-29"),
+    ],
+)
+def test_extraction_calendar_date(client, monkeypatch, provider_date, expected_date):
+    payment = {"name": "Rahul", "amount": 500.0, "date": provider_date}
+    complete = AsyncMock(return_value=make_completion(json.dumps(payment)))
+    monkeypatch.setattr(router, "complete", complete)
+    text = "Rahul paid 500 rupees"
+    if provider_date is not None:
+        text += f" on {provider_date}"
+
+    response = client.post("/extract", json={"text": text + "."})
+
+    assert response.status_code == 200
+    assert response.json()["data"] == {**payment, "date": expected_date}
+    assert response.json()["meta"]["provider"] == "gemini"
+    complete.assert_awaited_once()
+
 
 def test_extraction_fallback(client, monkeypatch):
     invalid = make_completion(
