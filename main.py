@@ -556,3 +556,7 @@ async def extract(request: ExtractRequest) -> ExtractResponse:
 
     finally:
         request_guard.release()
+
+
+from app.answer import api as answer_router
+app.include_router(answer_router)

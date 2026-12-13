@@ -286,3 +286,32 @@ async def route_extraction(
     raise ProvidersUnavailable(
         "No provider returned a valid structured response."
     )
+
+
+async def route_text(messages, *, max_tokens=CHAT_MAX_TOKENS, providers=None):
+    """Non-streaming text completion through the existing fallback router."""
+    loop = asyncio.get_running_loop()
+    overall = loop.time() + REQUEST_TIMEOUT_SECONDS
+    for provider in (PROVIDERS if providers is None else providers):
+        if loop.time() >= overall:
+            break
+        try:
+            async with asyncio.timeout_at(min(overall, loop.time() + PROVIDER_TIMEOUT_SECONDS)):
+                response = await complete(provider=provider, messages=messages, max_tokens=max_tokens)
+                if not response.choices:
+                    raise ValueError("No completion choices")
+                choice = response.choices[0]
+                if choice.finish_reason == "content_filter" or getattr(choice.message, "refusal", None):
+                    raise ProviderRefusal("Provider declined the request.")
+                content = choice.message.content
+                if choice.finish_reason != "stop" or not isinstance(content, str) or not content.strip():
+                    raise ValueError("Empty or incomplete completion")
+                usage = getattr(response, "usage", None)
+                counts = {k: getattr(usage, k, None) for k in ("prompt_tokens", "completion_tokens", "total_tokens")}
+                return provider, content.strip(), counts
+        except (asyncio.CancelledError, ProviderRefusal):
+            raise
+        except Exception as exc:
+            log_failure("/answer", provider, exc)
+    raise ProvidersUnavailable("No provider returned a complete answer.")
+
