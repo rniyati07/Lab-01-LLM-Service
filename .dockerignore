@@ -43,3 +43,6 @@ README.md
 # M2 - Local documents and parser experiments
 data/documents/
 data/parser_comparison/
+
+# M2 - Intermediate parsed documents
+data/parsed/
