@@ -1,49 +1,103 @@
 {
-  "IRCTC Terms and Conditions.pdf": {
-    "pages": ["3-24"],
-    "note": "Candidate local extraction only; confirm reuse permission and current rules before indexing/publishing."
+  "Advance Reservation 2026.pdf": {
+    "pages": [
+      1
+    ]
   },
-  "Railway Accessibility Guidelines.pdf": {
-    "pages": [2, "30-39", "51-54"],
-    "table_pages": [39, "51-54"],
-    "review_pages": [2, 38, 39, 51, 52, 53, 54],
-    "note": "English candidate pages; check bilingual content, diagrams, table continuations and implementation targets."
+  "Advance Reservation Through Internet 2026.pdf": {
+    "pages": [
+      "1-2"
+    ]
   },
-  "Railways Act, 1989.pdf": {
-    "pages": ["11-13", "29-31", "42-44", "47-49"],
-    "note": "Candidate pages; verify passenger relevance and amended provisions before indexing."
+  "Passenger Amenities 2026.pdf": {
+    "pages": [
+      "1-2"
+    ]
+  },
+  "Tatkal Reservation 2026.pdf": {
+    "pages": [
+      1
+    ]
   },
   "Booking of Luggage 2026.pdf": {
-    "pages": [1, 2],
-    "table_pages": [1, 2],
-    "ocr_pages": [1],
-    "note": "Page 1 has almost no native text; reconstruct the complete table from verified OCR."
-  },
-  "Advance Reservation Circular 2024.pdf": {
-    "pages": [1],
-    "ocr_pages": [1],
-    "note": "English scanned circular; preserve effective date and exceptions."
-  },
-  "Tatkal Circular 2025.pdf": {
-    "pages": [1],
-    "note": "English policy page; distinguish circular directions from actual implementation."
+    "pages": [
+      1,
+      2
+    ],
+    "table_pages": [
+      1,
+      2
+    ],
+    "ocr_pages": [
+      1
+    ],
+    "review_pages": [
+      1,
+      2
+    ],
+    "note": "Verify complete tables, headings and numerical values."
   },
   "Citizens Charter 2026.pdf": {
-    "pages": ["1-4"],
-    "ocr_pages": ["1-4"],
-    "table_pages": ["1-4"],
-    "note": "Incomplete native text on visually readable table pages; human verification and table reconstruction required."
+    "pages": [
+      "1-4"
+    ],
+    "table_pages": [
+      "1-4"
+    ],
+    "ocr_pages": [
+      "1-4"
+    ],
+    "review_pages": [
+      "1-4"
+    ],
+    "note": "Incomplete native text; reconstruct complete tables and check later circulars."
+  },
+  "Refund Rules 2026.pdf": {
+    "pages": [
+      "1-3"
+    ],
+    "ocr_pages": [
+      "1-3"
+    ],
+    "review_pages": [
+      "1-3"
+    ],
+    "note": "Only two native words per page. OCR required; verify visual page type and reconstruct any tables before chunking. OCR routing does not establish a genuine scan."
+  },
+  "Advance Reservation Circular 2024.pdf": {
+    "pages": [
+      1
+    ],
+    "ocr_pages": [
+      1
+    ],
+    "review_pages": [
+      1
+    ],
+    "note": "English scanned page; exclude Hindi duplicate."
   },
   "Reservation Chart Circular 2025.pdf": {
-    "pages": [1, 2],
-    "ocr_pages": [1, 2],
-    "review_pages": [1, 2],
-    "note": "Scanned circular; verify language, chart preparation timings and subsequent December 2025 revisions. Treat superseded provisions as historical."
+    "pages": [
+      2
+    ],
+    "ocr_pages": [
+      2
+    ],
+    "review_pages": [
+      2
+    ],
+    "note": "English scanned page; historical timings, not current policy."
   },
   "Boarding Point Change Circular 2026.pdf": {
-    "pages": [1],
-    "ocr_pages": [1],
-    "review_pages": [1],
-    "note": "Scanned circular; verify effective date, boarding point change provisions and consistency with earlier documents."
+    "pages": [
+      1
+    ],
+    "ocr_pages": [
+      1
+    ],
+    "review_pages": [
+      1
+    ],
+    "note": "English scanned circular; verify revised boarding provisions against earlier publication."
   }
 }
