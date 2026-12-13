@@ -39,3 +39,7 @@ README.md
 # Temporary files
 *.log
 *.tmp
+
+# M2 - Local documents and parser experiments
+data/documents/
+data/parser_comparison/

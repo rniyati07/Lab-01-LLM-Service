@@ -29,3 +29,7 @@ htmlcov/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# M2 - Local documents and experimental outputs
+data/documents/
+data/parser_comparison/
