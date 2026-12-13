@@ -1,0 +1,4 @@
+# Preserve exact bytes of RAG index artifacts
+data/parsed/chunks.json -text
+data/parsed/vectors.npy -text
+data/parsed/manifest.json -text
