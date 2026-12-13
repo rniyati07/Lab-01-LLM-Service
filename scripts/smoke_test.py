@@ -7,6 +7,9 @@ import time
 from app.config import PROVIDERS, PROVIDER_TIMEOUT_SECONDS
 from app.providers import complete, stream_completion
 
+# This script is an opt-in live probe, outside the offline pytest suite.
+__test__ = False
+
 
 MESSAGES = [
     {

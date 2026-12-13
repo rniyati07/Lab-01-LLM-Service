@@ -604,6 +604,16 @@ latency (309.9× speedup).
 - The benchmark measures observed response latency rather than comprehensive response quality.
 - A free-tier Render deployment may experience cold-start delays.
 
+## M2 Cloudflare retrieval setup
+
+In the Cloudflare dashboard, open **Workers & Pages**, select the **Free** account to use, and copy its **Account ID**. Open **My Profile → API Tokens → Create Token**, create a custom token with **Account → Workers AI → Read**, and restrict the token's account resources to **Include → Specific account →** that same account. The model-run API accepts Workers AI Read. The dashboard's Workers AI template grants both Read and Edit. [Cloudflare REST setup](https://developers.cloudflare.com/workers-ai/get-started/rest-api/) · [Run-model token permissions](https://developers.cloudflare.com/api/ai/methods/run-model/)
+
+Add the account ID and token to the local, ignored `.env` as `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. Keep the existing M1 settings. M2 uses Gemini for generation and rewriting, Groq for evaluation, and Cloudflare for embeddings and reranking.
+
+- `python -m scripts.check_retrieval --synthetic` sends two invented passages and an invented question to verify the Cloudflare account and both model responses.
+- `python -m scripts.embed_documents --dry-run` validates chunks locally. Once the railway excerpts are authorized for Cloudflare, `python -m scripts.embed_documents --confirm-source-use` builds and validates the replacement index before publishing it in place.
+- Once the railway excerpts are authorized for all three providers, `python eval.py --pilot --confirm-source-use` runs the ten-question pilot. `python eval.py --calibrate --confirm-source-use` measures the five variants. Set `RAG_MIN_RERANK_SCORE` to the measured Cloudflare threshold after reviewing the evaluation. The M2 endpoint requires a compatible index and a calibrated threshold.
+
 ---
 
 ## Author

@@ -14,7 +14,7 @@ from app.cache import ResponseCache
 from app.retrieval import Hit
 
 
-def hit(source="A.pdf", pages=(1,), score=-3.3, body="The allowance is 70 kg."):
+def hit(source="A.pdf", pages=(1,), score=0.8, body="The allowance is 70 kg."):
     return Hit({"chunk_id": source, "source": source, "source_pages": list(pages),
                 "section": "Allowance", "body": body}, 0.6, rerank_score=score)
 
@@ -71,9 +71,9 @@ def setup(monkeypatch):
 
 def test_gate_skips_answer_model(setup):
     store, route, retrieval, cache = setup
-    retrieval.return_value = [hit(score=-3.76)]
+    retrieval.return_value = [hit(score=0.3)]
     trace = {}
-    result = asyncio.run(a.answer_question(a.AnswerRequest(question="Canada?"), store, None, route_text=route, cache=cache, trace=trace))
+    result = asyncio.run(a.answer_question(a.AnswerRequest(question="Canada?"), store, None, route_text=route, cache=cache, trace=trace, threshold=0.4))
     assert result == a.abstention() and trace["gate_rejected"]
     route.assert_not_awaited()
 
@@ -82,10 +82,10 @@ def test_followup_rewrite_and_cache(setup):
     store, route, retrieval, cache = setup
     route.side_effect = [(provider(), "What is the luggage allowance?", {}), (provider(), output(), {})]
     request = a.AnswerRequest(question="How much?", history=[{"role": "user", "content": "Luggage"}])
-    result = asyncio.run(a.answer_question(request, store, None, route_text=route, cache=cache))
+    result = asyncio.run(a.answer_question(request, store, None, route_text=route, cache=cache, threshold=0.4))
     assert result.found
     assert retrieval.await_args.args[2] == "What is the luggage allowance?"
-    second = asyncio.run(a.answer_question(a.AnswerRequest(question="What is the luggage allowance?"), store, None, route_text=route, cache=cache))
+    second = asyncio.run(a.answer_question(a.AnswerRequest(question="What is the luggage allowance?"), store, None, route_text=route, cache=cache, threshold=0.4))
     assert result == second and route.await_count == 2 and retrieval.await_count == 1
 
 
@@ -99,15 +99,15 @@ def test_baseline_without_gate(setup):
 def test_threshold_cache_isolation(setup):
     store, route, retrieval, cache = setup
     q = a.AnswerRequest(question="Allowance?")
-    assert asyncio.run(a.answer_question(q, store, None, route_text=route, cache=cache, threshold=-3.6)).found
-    assert not asyncio.run(a.answer_question(q, store, None, route_text=route, cache=cache, threshold=-3.0)).found
+    assert asyncio.run(a.answer_question(q, store, None, route_text=route, cache=cache, threshold=0.4)).found
+    assert not asyncio.run(a.answer_question(q, store, None, route_text=route, cache=cache, threshold=0.9)).found
     assert retrieval.await_count == 2
 
 
 def test_bad_output_not_cached(setup):
     store, route, retrieval, cache = setup
     route.return_value = (provider(), "malformed", {})
-    result = asyncio.run(a.answer_question(a.AnswerRequest(question="Allowance?"), store, None, route_text=route, cache=cache))
+    result = asyncio.run(a.answer_question(a.AnswerRequest(question="Allowance?"), store, None, route_text=route, cache=cache, threshold=0.4))
     assert not result.found and cache.size() == 0
 
 
@@ -118,6 +118,10 @@ def test_endpoint_schema_and_error(setup, monkeypatch):
     monkeypatch.setattr(router, "route_text", route)
     monkeypatch.setattr(limits, "request_guard", limits.RequestGuard())
     monkeypatch.setattr(cache, "response_cache", local_cache)
+    monkeypatch.setenv("RAG_MIN_RERANK_SCORE", "0.4")
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "0" * 32)
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "test-token")
+    retrieval.return_value = [hit(score=0.8)]
     app = FastAPI()
     app.include_router(a.api)
     with TestClient(app) as c:
@@ -125,11 +129,23 @@ def test_endpoint_schema_and_error(setup, monkeypatch):
         assert res.status_code == 200
         assert set(res.json()) == {"answer", "found", "citations"}
         assert res.json()["found"]
+        assert [p.name for p in route.await_args.kwargs["providers"]] == ["gemini"]
         retrieval.side_effect = RuntimeError("upstream failure")
         res = c.post("/answer", json={"question": "Different question"})
         assert res.status_code == 503
         assert limits.request_guard.active == 0
+        retrieval.side_effect = a.RerankingQueryTooLong()
+        assert c.post("/answer", json={"question": "A long question"}).status_code == 422
         assert c.post("/answer", json={"question": " "}).status_code == 422
+
+
+def test_uncalibrated_gate_rejects_configuration_without_retrieving(setup):
+    store, route, retrieval, _ = setup
+    with pytest.raises(ValueError, match="calibrated"):
+        asyncio.run(a.answer_question(a.AnswerRequest(question="Allowance?"),
+                                      store, None, route_text=route))
+    route.assert_not_awaited()
+    retrieval.assert_not_awaited()
 
 
 def test_router_fallback_and_usage(monkeypatch):

@@ -21,6 +21,11 @@ RUN useradd --create-home --uid 10001 appuser
 COPY app/ ./app/
 COPY main.py .
 
+# M2 - Prebuilt RAG index
+COPY data/parsed/chunks.json ./data/parsed/
+COPY data/parsed/vectors.npy ./data/parsed/
+COPY data/parsed/manifest.json ./data/parsed/
+
 # Run the application as a non-root user
 USER appuser
 

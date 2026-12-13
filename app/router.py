@@ -288,7 +288,7 @@ async def route_extraction(
     )
 
 
-async def route_text(messages, *, max_tokens=CHAT_MAX_TOKENS, providers=None):
+async def route_text(messages, *, max_tokens=CHAT_MAX_TOKENS, providers=None, attempts=None):
     """Non-streaming text completion through the existing fallback router."""
     loop = asyncio.get_running_loop()
     overall = loop.time() + REQUEST_TIMEOUT_SECONDS
@@ -312,6 +312,15 @@ async def route_text(messages, *, max_tokens=CHAT_MAX_TOKENS, providers=None):
         except (asyncio.CancelledError, ProviderRefusal):
             raise
         except Exception as exc:
+            if attempts is not None:
+                headers = getattr(getattr(exc, "response", None), "headers", {})
+                attempts.append({
+                    "provider": provider.name,
+                    "model": provider.model,
+                    "error": type(exc).__name__,
+                    "status": getattr(exc, "status_code", None),
+                    "retry_after": headers.get("retry-after"),
+                })
             log_failure("/answer", provider, exc)
     raise ProvidersUnavailable("No provider returned a complete answer.")
 

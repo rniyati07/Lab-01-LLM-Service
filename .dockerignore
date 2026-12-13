@@ -44,5 +44,8 @@ README.md
 data/documents/
 data/parser_comparison/
 
-# M2 - Intermediate parsed documents
-data/parsed/
+# M2 - Runtime index only
+data/parsed/*
+!data/parsed/chunks.json
+!data/parsed/vectors.npy
+!data/parsed/manifest.json

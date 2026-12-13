@@ -1,0 +1,290 @@
+[
+  {
+    "id": "text-01",
+    "question": "If my reservation is still RAC when the chart is prepared, can I board, and what accommodation do I get initially?",
+    "expected_answer": "Yes. An RAC passenger can board and initially gets sitting accommodation.",
+    "source": "Advance Reservation 2026.pdf",
+    "page": 1,
+    "category": "text",
+    "history": []
+  },
+  {
+    "id": "text-02",
+    "question": "The IRCTC site did not show the final result after I tried to book an e-ticket. Where should I check before booking again?",
+    "expected_answer": "Check the History of Tickets Booked in your IRCTC account before trying again.",
+    "source": "Advance Reservation Through Internet 2026.pdf",
+    "page": 1,
+    "category": "text",
+    "history": []
+  },
+  {
+    "id": "text-03",
+    "question": "And what is my monthly limit if my account is Aadhaar-verified and one booked passenger can also be verified through Aadhaar?",
+    "expected_answer": "24 tickets per month.",
+    "source": "Advance Reservation Through Internet 2026.pdf",
+    "page": 1,
+    "category": "text",
+    "history": [
+      {"role": "user", "content": "How many IRCTC e-tickets can I book per month with a regular user account?"},
+      {"role": "assistant", "content": "The online booking chapter lists 12 tickets per user per month."}
+    ]
+  },
+  {
+    "id": "text-04",
+    "question": "My train was cancelled by the railway. Do I need to cancel my e-ticket or file a TDR to get the refund?",
+    "expected_answer": "No. The e-ticket refund is automatic when the train is cancelled.",
+    "source": "Advance Reservation Through Internet 2026.pdf",
+    "page": 2,
+    "category": "text",
+    "history": []
+  },
+  {
+    "id": "text-05",
+    "question": "Which travel classes are listed as getting free bedrolls in the 2026 Passenger Amenities chapter?",
+    "expected_answer": "AC First Class, AC 2-tier and AC 3-tier.",
+    "source": "Passenger Amenities 2026.pdf",
+    "page": 1,
+    "category": "text",
+    "history": []
+  },
+  {
+    "id": "text-06",
+    "question": "What number can I call to order one?",
+    "expected_answer": "Call 1323 for railway e-catering.",
+    "source": "Passenger Amenities 2026.pdf",
+    "page": 1,
+    "category": "text",
+    "history": [
+      {"role": "user", "content": "Can I order a meal through railway e-catering?"},
+      {"role": "assistant", "content": "Yes. The Passenger Amenities chapter lists e-catering as a way to order meals."}
+    ]
+  },
+  {
+    "id": "text-07",
+    "question": "What average ticket demand per shift does the Passenger Amenities chapter give for setting up separate reservation counters for eligible passengers such as persons with disabilities and senior citizens?",
+    "expected_answer": "An average of at least 120 tickets per shift.",
+    "source": "Passenger Amenities 2026.pdf",
+    "page": 2,
+    "category": "text",
+    "history": []
+  },
+  {
+    "id": "text-08",
+    "question": "How many passengers can I put on a single Tatkal PNR at most?",
+    "expected_answer": "Four passengers per PNR.",
+    "source": "Tatkal Reservation 2026.pdf",
+    "page": 1,
+    "category": "text",
+    "history": []
+  },
+  {
+    "id": "text-09",
+    "question": "What was the first Bharat Gaurav train called, and how far did its round trip cover?",
+    "expected_answer": "The first train was Shirdi Yatra, and its round trip covered 2,880 km.",
+    "source": "Railway and Tourism 2026.pdf",
+    "page": 1,
+    "category": "text",
+    "history": []
+  },
+  {
+    "id": "text-10",
+    "question": "What are the names of its two restaurants?",
+    "expected_answer": "Rang Mahal and Mayur Mahal.",
+    "source": "Railway and Tourism 2026.pdf",
+    "page": 2,
+    "category": "text",
+    "history": [
+      {"role": "user", "content": "Who operates the Maharajas' Express?"},
+      {"role": "assistant", "content": "The Maharajas' Express is owned and operated by IRCTC."}
+    ]
+  },
+  {
+    "id": "text-11",
+    "question": "What does the Railway Protection Force guidance say to do if I find an unclaimed item on the train?",
+    "expected_answer": "Inform Railway Protection Force staff immediately through the helpline or RailMadad.",
+    "source": "Railway Protection Force 2026.pdf",
+    "page": 3,
+    "category": "text",
+    "history": []
+  },
+  {
+    "id": "text-12",
+    "question": "Can I deposit an unlocked bag in a station cloakroom, and for how long does the Passenger Amenities chapter say luggage can be stored?",
+    "expected_answer": "Only locked luggage is accepted. It can be stored for up to one month on payment of the prescribed charges.",
+    "source": "Passenger Amenities 2026.pdf",
+    "page": 1,
+    "category": "text",
+    "history": []
+  },
+  {
+    "id": "table-01",
+    "question": "What are the minimum and maximum Tatkal surcharges for AC Chair Car, and what minimum distance is listed?",
+    "expected_answer": "The AC Chair Car Tatkal surcharge ranges from Rs 125 to Rs 225. The listed minimum distance is 250 km.",
+    "source": "Tatkal Reservation 2026.pdf",
+    "page": 1,
+    "category": "table",
+    "history": []
+  },
+  {
+    "id": "table-02",
+    "question": "What about the free and maximum allowances for Sleeper class?",
+    "expected_answer": "Sleeper class has a 40 kg free allowance and an 80 kg maximum allowance.",
+    "source": "Booking of Luggage 2026.pdf",
+    "page": 1,
+    "category": "table",
+    "history": [
+      {"role": "user", "content": "What are the luggage allowances for AC First Class?"},
+      {"role": "assistant", "content": "The class-wise luggage table lists a 70 kg free allowance and a 150 kg maximum allowance for AC First Class."}
+    ]
+  },
+  {
+    "id": "table-03",
+    "question": "What is the Citizens Charter's proposed refund timeline for a fully waitlisted online PNR dropped after the first chart?",
+    "expected_answer": "Within five working days.",
+    "source": "Citizens Charter 2026.pdf",
+    "page": 1,
+    "category": "table",
+    "history": []
+  },
+  {
+    "id": "table-04",
+    "question": "Under the published Vande Bharat menu, what is the GST-inclusive lunch or dinner tariff in Executive Class and in Chair Car?",
+    "expected_answer": "Rs 244 in Executive Class and Rs 222 in Chair Car, including GST.",
+    "source": "Menu for Meals 2026.pdf",
+    "page": 1,
+    "category": "table",
+    "history": []
+  },
+  {
+    "id": "table-05",
+    "question": "How much does the menu list for a 350 g serving of chicken biryani from a mobile unit and from a static unit?",
+    "expected_answer": "Rs 110 from a mobile unit and Rs 100 from a static unit.",
+    "source": "Menu for Meals 2026.pdf",
+    "page": 2,
+    "category": "table",
+    "history": []
+  },
+  {
+    "id": "table-06",
+    "question": "Where does the Deccan Odyssey's Indian Sojourn itinerary start and end according to the tour table?",
+    "expected_answer": "It starts at Chhatrapati Shivaji Maharaj Terminus (CSMT) and ends in Delhi.",
+    "source": "Railway and Tourism 2026.pdf",
+    "page": 3,
+    "category": "table",
+    "history": []
+  },
+  {
+    "id": "scan-01",
+    "question": "In the Railway Board's October 2024 circular, did bookings made through 31 October under the 120-day window stay valid, and could bookings beyond 60 days still be cancelled?",
+    "expected_answer": "Those bookings remained valid. Passengers could still cancel bookings made for dates beyond the new 60-day window.",
+    "source": "Advance Reservation Circular 2024.pdf",
+    "page": 1,
+    "category": "scan",
+    "history": []
+  },
+  {
+    "id": "scan-02",
+    "question": "What about foreign tourists? Did that same circular change their reservation window?",
+    "expected_answer": "No. The 365-day advance reservation limit for foreign tourists stayed in place.",
+    "source": "Advance Reservation Circular 2024.pdf",
+    "page": 1,
+    "category": "scan",
+    "history": [
+      {"role": "user", "content": "What changed for advance reservations under the Railway Board's October 2024 circular?"},
+      {"role": "assistant", "content": "From 1 November 2024, the standard window dropped from 120 days to 60 days, excluding the journey date."}
+    ]
+  },
+  {
+    "id": "scan-03",
+    "question": "Under the historical July 2025 reservation chart circular, what was the preferred time for the first chart for a train leaving at 08:00?",
+    "expected_answer": "Preferably by 21:00 (9 p.m.) the previous day.",
+    "source": "Reservation Chart Circular 2025.pdf",
+    "page": 2,
+    "category": "scan",
+    "history": []
+  },
+  {
+    "id": "scan-04",
+    "question": "In that circular, how far in advance was preferred for the first chart, and what time would that be for an 18:30 departure?",
+    "expected_answer": "Preferably eight hours before departure, at 10:30 that day.",
+    "source": "Reservation Chart Circular 2025.pdf",
+    "page": 2,
+    "category": "scan",
+    "history": [
+      {"role": "user", "content": "What first-chart timing did the July 2025 reservation chart circular give for an 08:00 departure?"},
+      {"role": "assistant", "content": "It said the first chart should preferably be prepared by 21:00 on the previous day."}
+    ]
+  },
+  {
+    "id": "scan-05",
+    "question": "According to the April 2026 East Coast Railway circular, up to which reservation chart can a reserved passenger change their boarding point?",
+    "expected_answer": "Up to the preparation of the second reservation chart.",
+    "source": "Boarding Point Change Circular 2026.pdf",
+    "page": 1,
+    "category": "scan",
+    "history": []
+  },
+  {
+    "id": "scan-06",
+    "question": "On what date did the revised boarding-point change deadline take effect, according to the East Coast Railway circular?",
+    "expected_answer": "1 April 2026.",
+    "source": "Boarding Point Change Circular 2026.pdf",
+    "page": 1,
+    "category": "scan",
+    "history": []
+  },
+  {
+    "id": "unanswerable-01",
+    "question": "How many AC 3-tier berths are still available on train 12951 from Mumbai Central to New Delhi this evening?",
+    "expected_answer": "I don't know. I could not find this in the document.",
+    "source": null,
+    "page": null,
+    "category": "unanswerable",
+    "history": []
+  },
+  {
+    "id": "unanswerable-02",
+    "question": "What is the hourly fee for charging an electric car in the station car park at Nagpur Junction?",
+    "expected_answer": "I don't know. I could not find this in the document.",
+    "source": null,
+    "page": null,
+    "category": "unanswerable",
+    "history": []
+  },
+  {
+    "id": "unanswerable-03",
+    "question": "What exact rupee fare did IRCTC charge for the Presidential Suite on the Maharajas' Express Indian Splendour departure on 7 December 2025?",
+    "expected_answer": "I don't know. I could not find this in the document.",
+    "source": null,
+    "page": null,
+    "category": "unanswerable",
+    "history": []
+  },
+  {
+    "id": "unanswerable-04",
+    "question": "Who wrote Pride and Prejudice?",
+    "expected_answer": "I don't know. I could not find this in the document.",
+    "source": null,
+    "page": null,
+    "category": "unanswerable",
+    "history": []
+  },
+  {
+    "id": "unanswerable-05",
+    "question": "What is the capital city of Canada?",
+    "expected_answer": "I don't know. I could not find this in the document.",
+    "source": null,
+    "page": null,
+    "category": "unanswerable",
+    "history": []
+  },
+  {
+    "id": "unanswerable-06",
+    "question": "At standard atmospheric pressure, what is the boiling point of pure water in degrees Celsius?",
+    "expected_answer": "I don't know. I could not find this in the document.",
+    "source": null,
+    "page": null,
+    "category": "unanswerable",
+    "history": []
+  }
+]

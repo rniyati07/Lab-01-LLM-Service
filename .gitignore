@@ -34,5 +34,8 @@ Thumbs.db
 data/documents/
 data/parser_comparison/
 
-# M2 - Intermediate parsed documents
-data/parsed/
+# M2 - Keep only the approved runtime index
+data/parsed/*
+!data/parsed/chunks.json
+!data/parsed/vectors.npy
+!data/parsed/manifest.json

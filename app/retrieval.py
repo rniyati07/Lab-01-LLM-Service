@@ -1,23 +1,34 @@
-"""Validated local vector store, BM25, RRF and asynchronous NVIDIA reranking."""
+"""Validated local vector store, BM25, RRF and Cloudflare Workers AI inference."""
 import hashlib
 import json
 import math
+import os
 import re
+import unicodedata
+from bisect import bisect_left, bisect_right
 from collections import Counter
 from dataclasses import dataclass
+from itertools import accumulate
 from pathlib import Path
 
 import httpx
 import numpy as np
 
-EMBED_MODEL = "nvidia/nemotron-3.5-embed-1b"
-EMBED_URL = "https://integrate.api.nvidia.com/v1/embeddings"
-RERANK_MODEL = "nvidia/nemotron-3.5-rerank-1b"
-RERANK_URL = f"https://ai.api.nvidia.com/v1/retrieval/{RERANK_MODEL}/reranking"
-DIMENSIONS = 2048
+EMBED_MODEL = "@cf/qwen/qwen3-embedding-0.6b"
+EMBED_URL = f"ai/run/{EMBED_MODEL}"
+RERANK_MODEL = "@cf/baai/bge-reranker-base"
+RERANK_URL = f"ai/run/{RERANK_MODEL}"
+DIMENSIONS = 1024
 CANDIDATES = 20
 TOP_K = 5
 RRF_K = 60
+# Leave room in Qwen's 8,192-token context for the default query instruction.
+EMBED_INPUT_BYTES = 7680
+# BGE accepts 512 tokens per pair. Budget conservatively in UTF-8 bytes,
+# reserving space for tokenizer formatting and passage text.
+RERANK_PAIR_BYTES = 504
+RERANK_QUERY_BYTES = 384
+RERANK_OVERLAP_BYTES = 64
 
 
 def tokenize(text):
@@ -136,40 +147,145 @@ class VectorStore:
         return [Hit(self.chunks[i], float(dense[i]), float(sparse[i]), fusion[i]) for i in indices]
 
 
-async def embed_query(client, question):
-    response = await client.post(EMBED_URL, json={"model": EMBED_MODEL,
-        "input": [question], "input_type": "query", "encoding_format": "float",
-        "dimensions": DIMENSIONS, "truncate": "NONE"})
+def cloudflare_client_options():
+    account_id = os.getenv("CLOUDFLARE_ACCOUNT_ID", "").strip()
+    token = os.getenv("CLOUDFLARE_API_TOKEN", "").strip()
+    if not account_id:
+        raise ValueError("CLOUDFLARE_ACCOUNT_ID is missing")
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", account_id):
+        raise ValueError("CLOUDFLARE_ACCOUNT_ID contains invalid characters")
+    if not token:
+        raise ValueError("CLOUDFLARE_API_TOKEN is missing")
+    return {
+        "base_url": f"https://api.cloudflare.com/client/v4/accounts/{account_id}/",
+        "headers": {"Authorization": f"Bearer {token}"},
+    }
+
+
+def _text_byte_cost(character):
+    # Unicode compatibility normalization can expand individual characters.
+    return max(len(character.encode("utf-8")),
+               len(unicodedata.normalize("NFKC", character).encode("utf-8")))
+
+
+def embedding_payload(texts, input_type):
+    if (input_type not in ("query", "passage") or not isinstance(texts, (list, tuple))
+            or not 1 <= len(texts) <= 32):
+        raise ValueError("Expected 1 to 32 embedding texts and a query or passage input type")
+    if any(not isinstance(text, str) or not text.strip() for text in texts):
+        raise ValueError("Embedding texts must be nonempty strings")
+    if any(sum(map(_text_byte_cost, text)) > EMBED_INPUT_BYTES for text in texts):
+        raise ValueError("Embedding input is too long for the Cloudflare model")
+    field = "queries" if input_type == "query" else "documents"
+    return {field: list(texts)}
+
+
+def _workers_ai_result(response: httpx.Response, operation):
     if not response.is_success:
-        raise RuntimeError(f"NVIDIA query embedding failed: HTTP {response.status_code}")
-    payload = response.json()
-    rows = payload.get("data")
-    if (payload.get("model") not in (None, EMBED_MODEL) or not isinstance(rows, list)
-            or len(rows) != 1 or rows[0].get("index") != 0):
-        raise ValueError("Unexpected query embedding response")
-    vector = np.asarray(rows[0].get("embedding"), dtype=np.float32)
-    if vector.shape != (DIMENSIONS,) or not np.isfinite(vector).all() or not np.any(vector):
-        raise ValueError("Invalid query embedding")
-    return vector
+        raise RuntimeError(f"Cloudflare {operation} failed: HTTP {response.status_code}")
+    try:
+        payload = response.json()
+    except ValueError:
+        raise ValueError(f"Invalid Cloudflare {operation} response") from None
+    if isinstance(payload, dict) and payload.get("success") is False:
+        raise RuntimeError(f"Cloudflare {operation} failed")
+    if (not isinstance(payload, dict) or payload.get("success") is not True
+            or not isinstance(payload.get("result"), dict)):
+        raise ValueError(f"Invalid Cloudflare {operation} response")
+    return payload["result"]
+
+
+def parse_embeddings(response: httpx.Response, count):
+    result = _workers_ai_result(response, "embedding")
+    shape, rows = result.get("shape"), result.get("data")
+    if (not isinstance(shape, list) or any(type(size) is not int for size in shape)
+            or shape != [count, DIMENSIONS]):
+        raise ValueError("Unexpected embedding shape")
+    if not isinstance(rows, list) or len(rows) != count:
+        raise ValueError("Embedding count mismatch")
+    for row in rows:
+        if not isinstance(row, list) or len(row) != DIMENSIONS:
+            raise ValueError("Unexpected embedding shape")
+        if any(type(value) not in (int, float) for value in row):
+            raise ValueError("Invalid embedding value")
+    try:
+        with np.errstate(over="ignore"):
+            vectors = np.asarray(rows, dtype=np.float32)
+    except (ValueError, OverflowError):
+        raise ValueError("Invalid embedding value") from None
+    if not np.isfinite(vectors).all():
+        raise ValueError("Non-finite embedding value")
+    norms = np.linalg.norm(vectors.astype(np.float64), axis=1)
+    if np.any(norms <= 0):
+        raise ValueError("Invalid embedding norm")
+    return (vectors / norms[:, None]).astype(np.float32)
+
+
+async def embed_query(client, question):
+    response = await client.post(EMBED_URL, json=embedding_payload([question], "query"))
+    return parse_embeddings(response, 1)[0]
+
+
+class RerankingQueryTooLong(ValueError):
+    pass
+
+
+def _context_budget(question):
+    query_bytes = sum(map(_text_byte_cost, question))
+    if query_bytes > RERANK_QUERY_BYTES:
+        raise RerankingQueryTooLong("The reranking query is too long. Shorten the question and try again.")
+    return RERANK_PAIR_BYTES - query_bytes
+
+
+def _context_windows(text, budget):
+    offsets = list(accumulate(map(_text_byte_cost, text), initial=0))
+    start = 0
+    while start < len(text):
+        end = bisect_right(offsets, offsets[start] + budget, lo=start + 1) - 1
+        yield text[start:end]
+        if end == len(text):
+            break
+        start = bisect_left(offsets, offsets[end] - RERANK_OVERLAP_BYTES, lo=start + 1)
+
+
+def _parse_rerank_scores(response, count):
+    rows = _workers_ai_result(response, "reranking").get("response")
+    if not isinstance(rows, list) or len(rows) != count:
+        raise ValueError("Reranking count mismatch")
+    scores = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError("Invalid reranking score entry")
+        index, score = row.get("id"), row.get("score")
+        if (type(index) is not int or not 0 <= index < count or index in scores
+                or type(score) not in (int, float)):
+            raise ValueError("Invalid reranking index or score")
+        try:
+            score = float(score)
+        except OverflowError:
+            raise ValueError("Invalid reranking score") from None
+        if not math.isfinite(score):
+            raise ValueError("Invalid reranking score")
+        scores[index] = score
+    return scores
 
 
 async def rerank(client, question, hits, limit=TOP_K):
     if not hits:
         return []
-    response = await client.post(RERANK_URL, json={"model": RERANK_MODEL,
-        "query": {"text": question}, "passages": [{"text": h.chunk["text"]} for h in hits]})
-    if not response.is_success:
-        raise RuntimeError(f"NVIDIA reranking failed: HTTP {response.status_code}")
-    rows = response.json().get("rankings")
-    if not isinstance(rows, list) or len(rows) != len(hits):
-        raise ValueError("Reranking count mismatch")
+    budget = _context_budget(question)
+    windows = [(i, window) for i, hit in enumerate(hits)
+               for window in _context_windows(hit.chunk["text"], budget)]
     scores = {}
-    for row in rows:
-        i, score = row.get("index"), row.get("logit")
-        if (type(i) is not int or not 0 <= i < len(hits) or i in scores or
-                type(score) not in (int, float) or not math.isfinite(score)):
-            raise ValueError("Invalid reranking index or score")
-        scores[i] = float(score)
+    for start in range(0, len(windows), CANDIDATES):
+        batch = windows[start:start + CANDIDATES]
+        response = await client.post(RERANK_URL, json={
+            "query": question, "contexts": [{"text": window} for _, window in batch],
+            "top_k": len(batch),
+        })
+        for index, score in _parse_rerank_scores(response, len(batch)).items():
+            hit_index = batch[index][0]
+            scores[hit_index] = max(score, scores.get(hit_index, -math.inf))
     indices = sorted(scores, key=lambda i: (-scores[i], i))[:limit]
     return [Hit(hits[i].chunk, hits[i].vector_score, hits[i].bm25_score,
                 hits[i].rrf_score, scores[i]) for i in indices]
@@ -182,6 +298,8 @@ async def retrieve(store, client, question, mode="reranked"):
         raise ValueError("Question is empty")
     if mode not in ("vector", "hybrid", "reranked"):
         raise ValueError("Unknown retrieval mode")
+    if mode == "reranked":
+        _context_budget(question)
     vector = await embed_query(client, question)
     if mode == "vector":
         return store.vector_search(vector)
