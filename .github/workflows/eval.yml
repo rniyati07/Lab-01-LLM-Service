@@ -33,7 +33,8 @@ jobs:
           RAG_MIN_RERANK_SCORE: "0.15"
         run: python -m pytest -q
 
-      - name: Run golden evaluation
+      - name: Run golden evaluation (requires source-use authorization)
+        if: vars.RAG_SOURCE_USE_CONFIRMED == 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
@@ -44,13 +45,7 @@ jobs:
           GROQ_MODEL: openai/gpt-oss-20b
           NVIDIA_MODEL: nvidia/nemotron-3.5-super-vl-120b-a12b
           RAG_MIN_RERANK_SCORE: "0.15"
-          SOURCE_USE_CONFIRMED: ${{ vars.RAG_SOURCE_USE_CONFIRMED }}
         run: |
-          if [ "$SOURCE_USE_CONFIRMED" != "true" ]; then
-            echo "Corpus processing authorization is unconfirmed."
-            exit 1
-          fi
-
           python eval.py --n 10 --min-score 0.70 \
             --stage improved \
             --confirm-source-use \
