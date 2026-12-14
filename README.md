@@ -130,7 +130,7 @@ The corpus covers Indian Railways passenger information, including reservation, 
 
 Sources: [Railway Board — Trains at a Glance 2026](https://rb.indianrailways.gov.in/show-directorate/preview/228), Railway Board reservation circulars and the [East Coast Railway circular listing](https://eastcoastrail.indianrailways.gov.in/offerings/schemes-and-services/preview/188). Source names, URLs and physical page numbers are retained in the index metadata. The corpus is reviewed, normalized factual evidence, not a verbatim transcription or a guarantee that every rule is currently in force.
 
-The project owner reports that the source-use authorization issue has been resolved; the earlier evaluation report records the unresolved status at the time of measurement. Retain the supporting permission audit and applicable attribution. External processing and redistribution must remain within the established permissions. See the [Railway Board copyright policy](https://rb.indianrailways.gov.in/policies/copyright-policy).
+The project owner confirmed that the reviewed railway excerpts may be processed through Cloudflare, Gemini, and Groq for GitHub Actions evaluation. Retain the supporting permission audit and applicable attribution. Public redistribution of source documents or raw evidence requires separate authorization. See the [Railway Board copyright policy](https://rb.indianrailways.gov.in/policies/copyright-policy).
 
 ### Parser comparison
 
@@ -371,7 +371,7 @@ python -m pytest -q
 npm.cmd --prefix frontend test
 ```
 
-**Recorded results:** 138 backend tests passed locally and on GitHub Actions; 9 frontend tests passed in the M1 validation. Backend tests cover provider routing, streaming, cache, CORS, extraction, index integrity, chunking, retrieval, grounding and evaluation logic. Mocked provider calls avoid unnecessary live API consumption.
+**Recorded results:** 138 backend tests passed locally and in all three GitHub Actions runs below. Nine frontend tests passed locally. Backend tests cover provider routing, streaming, cache, CORS, extraction, index integrity, chunking, retrieval, grounding and evaluation logic. Mocked provider calls avoid unnecessary live API consumption.
 
 ### Reproduce the evaluation
 
@@ -390,13 +390,17 @@ The original experiments and threshold calibration are documented in [report.md]
 
 ### GitHub Actions
 
-The [evaluation workflow](.github/workflows/eval.yml) runs on push using Python 3.11. It installs development dependencies, runs the mocked test suite and executes a ten-question live evaluation against the same index. The score gate returns a nonzero exit status below 70%.
+The evaluation workflow runs on push using Python 3.11. It runs the mocked backend suite and a ten-question live evaluation against the same index. The score gate returns a nonzero exit status below 70%.
 
-Required repository secrets: `GEMINI_API_KEY`, `GROQ_API_KEY`, `NVIDIA_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`. The inspected workflow also checks the repository variable `RAG_SOURCE_USE_CONFIRMED=true` before sending source material to providers. This flag records authorization; it does not establish permission by itself.
+Required repository secrets: `GEMINI_API_KEY`, `GROQ_API_KEY`, `NVIDIA_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`. The workflow checks `RAG_SOURCE_USE_CONFIRMED=true` before sending source material. The variable records the project owner's authorization.
 
-**CI status:** 138 tests verified passing; the latest inspected golden-evaluation run was blocked by the authorization-variable check. A successful live CI run, a deliberate prompt-regression failure and a restored green run must be verified and documented separately. Do not count a configuration failure as a score-based regression demonstration.
+| Validation | Score | Result |
+|---|---:|---|
+| Initial validation | 7/10 (70%) | Passed |
+| Controlled prompt regression | 2/10 (20%) | Correctly rejected by CI |
+| Restored configuration | 7/10 (70%) | Passed |
 
-[Workflow runs](https://github.com/rniyati07/Lab-01-LLM-Service/actions)
+The controlled regression ran on an isolated branch and confirmed that the quality gate rejects a score below 70%. Verification evidence is in [report.md](report.md#6-github-actions-verification).
 
 ## 9. Docker and deployment
 
@@ -455,7 +459,7 @@ Lab-01-LLM-Service/
 | M1 self-testing | [Break-the-Bot report](docs/break-the-bot/self_test_results.md) |
 | M2 parser experiment | [Parser comparison](docs/parser_comparison.md) |
 | M2 evaluation | [Consolidated report](report.md) |
-| M2 CI | [GitHub Actions](https://github.com/rniyati07/Lab-01-LLM-Service/actions) — green/red screenshot verification pending |
+| M2 CI | [Verified evaluation and score-gate results](report.md#6-github-actions-verification) |
 
 - Free-tier APIs and Render cold starts can affect availability and latency. In-memory caches and rate limits reset on restart; they are not complete public API abuse protection.
 - The corpus contains selected pages and reviewed factual summaries, not complete documents. Answers reflect indexed evidence rather than live railway updates.

@@ -69,7 +69,17 @@ The retest recorded 8/8 top-five retrieval, 6/8 expected citations, two citation
 
 The final run also rejected invalid grounded output for `scan-01` and `text-04`. All five final incorrect cases remain counted as failures. Gemini HTTP 429/503 responses and a Groq judge failure occurred across experiments; bounded retries recovered some calls. No failed cases were removed from denominators. The strict grounding validator was not relaxed to improve scores.
 
-## 6. Reproducibility and limitations
+## 6. GitHub Actions verification
+
+| Validation | Score | Result | Workflow run |
+|---|---:|---|---|
+| Initial validation | 7/10 (70%) | Passed | [Run 49314138500](https://github.com/rniyati07/Lab-01-LLM-Service/actions/runs/49314138500) |
+| Controlled prompt regression | 2/10 (20%) | Correctly rejected by CI | [Run 49314524863](https://github.com/rniyati07/Lab-01-LLM-Service/actions/runs/49314524863) |
+| Restored configuration | 7/10 (70%) | Passed | [Run 49314885476](https://github.com/rniyati07/Lab-01-LLM-Service/actions/runs/49314885476) |
+
+All three runs passed 138 backend tests. Nine frontend tests passed locally. On the isolated regression branch, the temporary prompt always abstained and the evaluator exited 1 after scoring all ten questions without execution errors. Restoring the working prompt brought the score back to the 70% threshold.
+
+## 7. Reproducibility and limitations
 
 Raw evidence is retained locally under `data/parsed/evaluation/`:
 
@@ -80,8 +90,8 @@ Raw evidence is retained locally under `data/parsed/evaluation/`:
 | Nine-question threshold retest | `20261213T174841775300Z` |
 | Final 30-question evaluation | `20261213T180226980702Z` |
 
-The initial pilot scored 6/10. The first ten cases in the final full run scored 9/10, but this is not a substitute for executing the required CI command (`python eval.py --n 10 --min-score 0.70`) and observing its exit status. The migration previously passed 137 backend tests and 9 frontend tests; final regression output after the prompt revision has not been independently verified in this report.
+The initial pilot scored 6/10, and the first ten cases in the final full run scored 9/10. Those figures come from the recorded evaluation experiments. The Actions results above come from separate runs of the ten-question CI command (`python eval.py --n 10 --min-score 0.70`).
 
 The project owner confirmed on 14 December 2026 that the reviewed railway excerpts may be processed through Cloudflare, Gemini, and Groq for the GitHub Actions evaluation. The repository variable `RAG_SOURCE_USE_CONFIRMED=true` records that confirmation and the workflow still checks it before scoring. This confirmation covers CI processing. Public redistribution of source documents or raw evidence requires its own authorization.
 
-**Conclusion:** The final configuration matches baseline answer correctness while improving retrieval and abstention on the golden dataset. Lowering the relevance threshold eliminated the initial gate's false rejections. Citation accuracy, generation reliability, complete usage accounting, independent validation and CI verification remain limitations or outstanding checks.
+**Conclusion:** The final configuration matches baseline answer correctness while improving retrieval and abstention on the golden dataset. Lowering the relevance threshold eliminated the initial gate's false rejections. The CI runs verified enforcement of the 70% score threshold. Citation accuracy, generation reliability, incomplete usage accounting, and the lack of independent validation remain limitations.
